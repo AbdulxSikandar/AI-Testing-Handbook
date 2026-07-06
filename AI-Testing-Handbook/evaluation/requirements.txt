@@ -1,0 +1,14 @@
+# Install the subset matching which evaluation framework you're running.
+
+# deepeval/
+deepeval>=1.2.0
+
+# langsmith/
+langsmith>=0.1.100
+
+# ragas/
+ragas>=0.1.16
+datasets>=2.21.0
+
+# shared
+anthropic>=0.34.0

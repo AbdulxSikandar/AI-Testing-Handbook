@@ -1,0 +1,13 @@
+# Install the subset matching which example(s) you're running —
+# these three frameworks are not required to coexist in one environment.
+
+# crewai-examples/
+crewai>=0.70.0
+crewai-tools>=0.12.0
+
+# autogen-examples/
+pyautogen>=0.4.0
+
+# openai-agents-sdk-examples/
+openai-agents>=0.0.5
+pydantic>=2.8.0

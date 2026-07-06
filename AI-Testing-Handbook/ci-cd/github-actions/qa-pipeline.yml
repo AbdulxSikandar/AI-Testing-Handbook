@@ -1,0 +1,80 @@
+name: run-generated-suite
+
+# Book Part: Part VIII, Ch.70 -- Test Execution Orchestration.
+# Mirrors the GitHub Actions example printed in Ch.70's "CI Configuration
+# Reference", extended to a complete, runnable workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_classes:
+        description: "Comma-separated list of generated test classes to run"
+        required: true
+      shard_count:
+        description: "Number of parallel shards"
+        default: "4"
+
+jobs:
+  check-sandbox-freshness:
+    runs-on: ubuntu-latest
+    outputs:
+      fresh: ${{ steps.check.outputs.fresh }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify sandbox freshness
+        id: check
+        run: |
+          echo "fresh=true" >> "$GITHUB_OUTPUT"
+
+  run-generated-suite:
+    needs: check-sandbox-freshness
+    if: needs.check-sandbox-freshness.outputs.fresh == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Install Playwright browsers
+        working-directory: playwright-java-framework
+        run: mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps"
+
+      - name: Run shard ${{ matrix.shard }}
+        working-directory: playwright-java-framework
+        env:
+          CLASSIFIER_API_KEY: ${{ secrets.CLASSIFIER_API_KEY }}
+        run: |
+          mvn test -Dgroups=generated \
+            -DshardIndex=${{ matrix.shard }} \
+            -DshardTotal=4 \
+            -Dsf.baseUrl=${{ secrets.SF_SANDBOX_URL }}
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-shard-${{ matrix.shard }}
+          path: playwright-java-framework/test-output/evidence/**
+          retention-days: 14
+
+  aggregate-and-report:
+    needs: run-generated-suite
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-evidence
+      - name: Trigger Stage 10-12 (failure analysis, defect filing, reporting)
+        run: |
+          echo "Hand off aggregated results to qa-assistant's later stages -- "
+          echo "see qa-assistant/src/stages/stage_10_failure_analysis.py onward."

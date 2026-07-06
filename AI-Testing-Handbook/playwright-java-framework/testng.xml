@@ -1,0 +1,8 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="AI-Testing-Handbook-Suite" parallel="classes" thread-count="4">
+    <test name="OpportunityTests">
+        <classes>
+            <class name="suites.OpportunityStageUpdateTest"/>
+        </classes>
+    </test>
+</suite>

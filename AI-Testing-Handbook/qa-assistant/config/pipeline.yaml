@@ -1,0 +1,59 @@
+# pipeline.yaml — configuration for the 12-stage AI QA Assistant.
+# Book Part: Part VIII, Ch.66 (System Architecture).
+
+pipeline:
+  name: "ai-qa-assistant"
+  version: "1.0.0"
+
+jira:
+  base_url: "${JIRA_BASE_URL}"
+  project_key: "PROJ"
+  ready_for_qa_status: "Ready for QA"
+  polling_fallback_interval_minutes: 15   # Ch.67 — webhook + polling fallback
+
+llm:
+  model: "claude-sonnet-4-6"
+  requirement_parsing_confidence_threshold: 0.6   # Ch.67 ambiguity gate
+
+test_generation:
+  auto_approve_below_priority: null   # e.g. "P2" once trust is established — Ch.68 trade-offs
+  dedup_similarity_threshold: 0.85
+
+code_generation:
+  language: "java"
+  framework: "playwright"
+  max_compile_retries: 3   # Ch.69 bounded self-correction loop
+  page_object_package: "pages"
+
+execution:
+  ci_provider: "github_actions"
+  max_parallel_workers: 4
+  per_test_timeout_seconds: 120
+  retry_count: 1   # Ch.70 — fixed at 1 to preserve meaningful flake statistics
+  sandbox_freshness_max_days: 7
+
+data_validation:
+  poll_interval_seconds: 2
+  poll_timeout_seconds: 30
+  tolerances:
+    currency: 0.01
+    timestamp_seconds: 5
+
+failure_analysis:
+  classifier_model: "claude-sonnet-4-6"
+  auto_file_confidence_threshold: 0.80   # Ch.72 — revisit monthly against measured accuracy
+  categories:
+    - "Real Defect"
+    - "Environment/Data Issue"
+    - "Flaky Locator"
+    - "Test Script Defect"
+    - "Ambiguous"
+
+defect_filing:
+  jira_project_key: "QA"
+  max_defects_per_run: 10   # Ch.73 — cap protects against systemic-outage flooding
+  dedup_signature_fields: ["testCaseId", "assertionId"]
+
+reporting:
+  distribution_list_source: "story_watchers"   # resolved dynamically, not a static snapshot
+  send_email_only_on_blocking_defects: false

@@ -1,0 +1,11 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY qa-assistant/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY qa-assistant/ .
+
+ENTRYPOINT ["python", "-m", "src.orchestrator"]
+CMD ["--issue-key", "PROJ-4821", "--dry-run"]

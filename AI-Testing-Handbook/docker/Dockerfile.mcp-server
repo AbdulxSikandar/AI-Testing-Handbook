@@ -1,0 +1,14 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY mcp-server/python/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY mcp-server/python/ .
+
+# The MCP server communicates over stdio, so it's typically run directly
+# by the host application (Claude Desktop/Code) rather than left listening
+# on a port -- this image is provided for local dev / CI use where a
+# consistent Python environment matters more than direct invocation.
+ENTRYPOINT ["python", "server.py"]

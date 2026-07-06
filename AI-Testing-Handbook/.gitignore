@@ -1,0 +1,44 @@
+# Java / Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Node (docs tooling, if used)
+node_modules/
+dist/
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+secrets.json
+**/salesforce-auth.json
+
+# Playwright
+playwright-java-framework/test-output/
+playwright-java-framework/**/traces/
+**/screenshots/
+**/videos/
+
+# Docker
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Salesforce CLI
+.sfdx/
+.sf/

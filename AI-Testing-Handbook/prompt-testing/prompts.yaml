@@ -1,0 +1,41 @@
+# prompts.yaml — versioned prompt templates under regression test.
+#
+# Book Part: Part II — treating prompts as testable, versioned artifacts
+# rather than inline strings scattered through application code
+# (see also Handbook Part VIII, Ch.84 "version-control prompts separately
+# from code").
+
+requirement_parser_v1:
+  version: 1
+  template: |
+    You are extracting structured test requirements from a Jira story.
+    Given the story title, description, and acceptance criteria text below,
+    output ONLY valid JSON matching the schema provided. Rules:
+    - Do not invent acceptance criteria not present or clearly implied.
+    - If acceptance criteria are missing, contradictory, or too vague to
+      test unambiguously, list each issue in ambiguityFlags and set
+      confidence below 0.6.
+    - Preserve any Salesforce object/field names exactly as written.
+
+    STORY TITLE: {{title}}
+    DESCRIPTION: {{description}}
+    ACCEPTANCE CRITERIA: {{acceptance_criteria_text}}
+  schema_ref: schemas/parsed_requirement.json
+
+failure_classification_v1:
+  version: 1
+  template: |
+    You are triaging a failed automated test. You are given:
+    - The failing assertion and its expected vs. actual value
+    - A screenshot at the point of failure
+    - The SOQL post-condition validation results
+    - The browser console/network log excerpt
+
+    Classify this failure into exactly one category:
+    Real Defect | Environment/Data Issue | Flaky Locator |
+    Test Script Defect | Ambiguous
+
+    Provide: category, confidence (0-1), and a one-paragraph
+    root-cause hypothesis referencing specific evidence.
+    Only 'Real Defect' should proceed to automatic defect filing.
+  schema_ref: schemas/failure_classification.json

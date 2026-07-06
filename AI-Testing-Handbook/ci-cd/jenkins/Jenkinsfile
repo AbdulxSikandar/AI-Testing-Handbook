@@ -1,0 +1,67 @@
+// Jenkinsfile
+// Book Part: Part VIII, Ch.70 -- Test Execution Orchestration.
+// Jenkins equivalent of the GitHub Actions / Azure DevOps pipelines in
+// this same ci-cd/ folder, using a declarative pipeline with a parallel
+// stage for sharding.
+
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'TEST_CLASSES', defaultValue: '', description: 'Comma-separated generated test classes')
+        string(name: 'SHARD_COUNT', defaultValue: '4', description: 'Number of parallel shards')
+    }
+
+    environment {
+        CLASSIFIER_API_KEY = credentials('classifier-api-key')
+        SF_SANDBOX_URL = credentials('sf-sandbox-url')
+    }
+
+    stages {
+        stage('Check Sandbox Freshness') {
+            steps {
+                script {
+                    env.SANDBOX_FRESH = 'true'
+                }
+            }
+        }
+
+        stage('Run Generated Suite') {
+            when {
+                expression { env.SANDBOX_FRESH == 'true' }
+            }
+            steps {
+                script {
+                    def shardCount = params.SHARD_COUNT.toInteger()
+                    def shardStages = [:]
+
+                    for (int i = 1; i <= shardCount; i++) {
+                        def shardIndex = i
+                        shardStages["Shard ${shardIndex}"] = {
+                            dir('playwright-java-framework') {
+                                sh """
+                                    mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args=\"install --with-deps\"
+                                    mvn test -Dgroups=generated -DshardIndex=${shardIndex} -DshardTotal=${shardCount} -Dsf.baseUrl=${SF_SANDBOX_URL}
+                                """
+                            }
+                        }
+                    }
+                    parallel shardStages
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'playwright-java-framework/test-output/evidence/**',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Aggregate and Report') {
+            steps {
+                echo "Hand off aggregated results to qa-assistant's later stages"
+                echo "see qa-assistant/src/stages/stage_10_failure_analysis.py onward."
+            }
+        }
+    }
+}

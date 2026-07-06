@@ -1,0 +1,26 @@
+version: "3.9"
+
+# Local development environment for the MCP server and qa-assistant.
+# Book Part: supports Part IV (MCP) and Part VIII (qa-assistant) hands-on work.
+#
+# Usage:
+#   cp .env.example .env   # fill in real credentials, never commit .env
+#   docker compose up mcp-server
+#   docker compose run qa-assistant --issue-key PROJ-4821 --dry-run
+
+services:
+  mcp-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.mcp-server
+    env_file: .env
+    stdin_open: true
+    tty: true
+
+  qa-assistant:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.qa-assistant
+    env_file: .env
+    depends_on:
+      - mcp-server

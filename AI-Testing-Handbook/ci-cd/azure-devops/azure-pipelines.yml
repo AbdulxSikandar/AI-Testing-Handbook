@@ -1,0 +1,76 @@
+# azure-pipelines.yml
+# Book Part: Part VIII, Ch.70 -- Test Execution Orchestration.
+# Azure DevOps equivalent of ci-cd/github-actions/qa-pipeline.yml, for teams
+# standardized on Azure DevOps instead of GitHub Actions.
+
+trigger: none
+
+parameters:
+  - name: testClasses
+    type: string
+    default: ""
+  - name: shardCount
+    type: number
+    default: 4
+
+stages:
+  - stage: CheckSandboxFreshness
+    jobs:
+      - job: CheckFreshness
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - script: |
+              echo "##vso[task.setvariable variable=fresh;isOutput=true]true"
+            name: checkFreshness
+
+  - stage: RunGeneratedSuite
+    dependsOn: CheckSandboxFreshness
+    condition: eq(stageDependencies.CheckSandboxFreshness.CheckFreshness.outputs['checkFreshness.fresh'], 'true')
+    jobs:
+      - job: RunShards
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          parallel: 4
+        steps:
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: "17"
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+
+          - script: |
+              cd playwright-java-framework
+              mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps"
+            displayName: "Install Playwright browsers"
+
+          - script: |
+              cd playwright-java-framework
+              mvn test -Dgroups=generated \
+                -DshardIndex=$(System.JobPositionInPhase) \
+                -DshardTotal=4 \
+                -Dsf.baseUrl=$(SF_SANDBOX_URL)
+            displayName: "Run shard $(System.JobPositionInPhase)"
+            env:
+              CLASSIFIER_API_KEY: $(CLASSIFIER_API_KEY)
+
+          - task: PublishPipelineArtifact@1
+            condition: always()
+            inputs:
+              targetPath: "playwright-java-framework/test-output/evidence"
+              artifact: "evidence-shard-$(System.JobPositionInPhase)"
+
+  - stage: AggregateAndReport
+    dependsOn: RunGeneratedSuite
+    condition: always()
+    jobs:
+      - job: Aggregate
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - download: current
+            artifact: "evidence-shard-1"
+          - script: |
+              echo "Hand off aggregated results to qa-assistant's later stages --"
+              echo "see qa-assistant/src/stages/stage_10_failure_analysis.py onward."
